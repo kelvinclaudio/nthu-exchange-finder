@@ -1,0 +1,10 @@
+table,key,column,old,new,reason
+University,24,other_language,'Hindi ',Hindi,removed trailing space
+University,25,other_language,'Hindi ',Hindi,removed trailing space
+University,26,other_language,'Hindi ',Hindi,removed trailing space
+University,71,qs_rank,1401+,1401,stored as number; open_ended flag = 1
+University,113,english_requirement,B1,B1,kept: listed although not English-taught (team to confirm)
+University,141,other_language,'German ',German,removed trailing space
+University,185,english_requirement,B2,B2,kept: listed although not English-taught (team to confirm)
+University,186,qs_rank,1401+,1401,stored as number; open_ended flag = 1
+University,193,uni_name,'Hanyang  University',Hanyang University,removed double space

@@ -1,0 +1,8 @@
+# Render deployment settings (render.com reads this file automatically)
+services:
+  - type: web
+    name: nthu-exchange-finder
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:server

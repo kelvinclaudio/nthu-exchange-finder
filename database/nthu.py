@@ -1,0 +1,14 @@
+# NTHU colleges (names as in Joyce's Student.csv) -> departments -> fields they can study abroad.
+COLLEGES = [
+ ("College of Electrical Engineering and Computer Science", [("Electrical Engineering",["Engineering"]),("Computer Science",["Computer Science & IT"]),("Communications Engineering",["Engineering","Computer Science & IT"]),("Electronics Engineering",["Engineering"]),("Photonics Technologies",["Engineering","Natural Sciences"])]),
+ ("College of Engineering", [("Chemical Engineering",["Engineering","Natural Sciences"]),("Materials Science and Engineering",["Engineering","Natural Sciences"]),("Power Mechanical Engineering",["Engineering"]),("Industrial Engineering and Engineering Management",["Engineering","Business & Management"])]),
+ ("College of Nuclear Science", [("Engineering and System Science",["Engineering"]),("Biomedical Engineering and Environmental Sciences",["Engineering","Medicine & Health Sciences","Environmental Studies"]),("Nuclear Engineering and Science",["Engineering","Natural Sciences"])]),
+ ("College of Science", [("Mathematics",["Natural Sciences"]),("Physics",["Natural Sciences"]),("Chemistry",["Natural Sciences"]),("Statistics",["Natural Sciences","Computer Science & IT"])]),
+ ("College of Life Science", [("Life Science",["Agriculture & Life Sciences","Natural Sciences"]),("Medical Science",["Medicine & Health Sciences"])]),
+ ("College of Humanities and Social Sciences", [("Chinese Literature",["Humanities","Languages & Communication"]),("Foreign Languages and Literature",["Languages & Communication","Humanities"]),("History",["Humanities"]),("Philosophy",["Humanities"]),("Sociology",["Social Sciences"]),("Anthropology",["Social Sciences"]),("Linguistics",["Languages & Communication"])]),
+ ("College of Technology Management", [("Economics",["Economics"]),("Quantitative Finance",["Economics","Business & Management"]),("Technology Management",["Business & Management"]),("Law for Science and Technology",["Law"])]),
+ ("College of Education", [("Education and Learning Technology",["Education"]),("Early Childhood Education",["Education"]),("Special Education",["Education"]),("Educational Psychology and Counseling",["Education","Social Sciences"]),("English Instruction",["Education","Languages & Communication"]),("Kinesiology",["Medicine & Health Sciences","Education"]),("Environmental and Cultural Resources",["Environmental Studies","Education"])]),
+ ("College of Arts", [("Music",["Arts & Performing Arts"]),("Arts and Design",["Architecture & Design","Arts & Performing Arts"])]),
+ ("College of Semiconductor Research", [("Semiconductor Research",["Engineering","Natural Sciences"])]),
+ ("College of Taipei School of Economics and Political Science", [("Political Science",["Social Sciences","Law"]),("Public Policy",["Social Sciences","Economics"])]),
+]
