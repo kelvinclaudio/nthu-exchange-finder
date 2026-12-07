@@ -189,12 +189,14 @@ def switch(component_id, label_text, options, value):
 
 
 def chart_box(title, subtitle, graph_id, control=None):
-    """A white card holding one chart (and its own control, if it has one)."""
+    """A white card holding one chart (and its own control, if it has one).
+    Each card takes the full page width, so the 3 compare charts are stacked one under another
+    and long university names are not cut off."""
     return dbc.Col(html.Div([
         html.H4(title), html.P(subtitle, className="sub"),
         control,
         dcc.Graph(id=graph_id, config={"displayModeBar": False}),
-    ], className="box", style={"padding": "22px", "height": "100%"}), lg=4, className="mb-3")
+    ], className="box", style={"padding": "22px"}), width=12, className="mb-3")   # full width: charts stacked vertically
 
 
 # =============================================================================

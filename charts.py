@@ -45,7 +45,7 @@ def base_layout(fig, height):
         template="plotly_white",
         height=height,
         font=dict(family="Inter, system-ui, sans-serif", size=12, color=INK),
-        margin=dict(l=10, r=20, t=10, b=40),
+        margin=dict(l=10, r=40, t=10, b=50),
         plot_bgcolor="white",
         paper_bgcolor="white",
         hoverlabel=dict(bgcolor="white", font_size=12),
