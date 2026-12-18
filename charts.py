@@ -7,13 +7,14 @@ No Dash code here: app.py puts these figures inside dcc.Graph components.
 
 Charts:
   value_map_chart()   Section 02 - every university by monthly cost (x) and QS rank (y)
-                      control: "Colour dots by"  (fits me / chance)
+                      controls: every profile filter in Tab 1 + clicking a dot
   ranking_chart()     Section 03 - QS rank of the shortlisted universities
-                      control: "Show"  (shortlist only / + top 10 that fit)
-  cost_chart()        Section 03 - rent / food / transport of the shortlist + scholarship mark
+                      control: "Show"  (my added unis / + top 10 that fit)
+  cost_chart()        Section 03 - "How much would I need to pay?" rent / food / transport,
+                      total at the end of each bar, scholarship mark with its amount
                       control: "Period"  (per month / per semester)
   english_chart()     Section 03 - English level each university needs vs. the student's level
-                      control: "My English (CEFR)" in the profile
+                      controls: "My English (CEFR)" and "Other language I speak" in Tab 1
 """
 
 import pandas as pd
@@ -30,6 +31,7 @@ PURPLE_MID = "#a78bfa"
 PURPLE_LIGHT = "#c4b5fd"
 LAVENDER = "#ede9fe"
 LAVENDER_PALE = "#e4e0ee"
+TRANSPORT_GREY = "#a8a4b3"    # transport segment: grey so it stands out from food
 GREY = "#d9d6e0"
 ORANGE = "#ea580c"
 INK = "#16141f"
@@ -66,22 +68,26 @@ def empty_chart(message, height=260):
 # ---------------------------------------------------------------------------
 # Section 02: VALUE MAP (scatter plot)
 # ---------------------------------------------------------------------------
-def value_map_chart(unis, budget, shortlist, picked_id, colour_by="fit"):
+def value_map_chart(unis, budget, shortlist, picked_id):
     """Scatter plot of all 202 universities.
 
     unis       : DataFrame from data.match_universities() (has a 'fits' column)
-    budget     : the student's budget -> shaded area on the left
-    shortlist  : list of uni_id in the shortlist -> black ring
+    budget     : the student's budget -> shaded area + dashed line with a label (0 = no limit, no line)
+    shortlist  : list of uni_id the student added to compare -> black ring
     picked_id  : uni_id the student clicked -> orange ring
-    colour_by  : CONTROL "Colour dots by"
-                   "fit"    -> purple = fits your profile, grey = does not fit
-                   "chance" -> universities that fit are coloured by chance (High / Medium / Low)
+    Colours: purple = fits your profile, grey = does not fit, black ring = added to compare.
     """
     fig = go.Figure()
 
-    # Shaded area = universities within budget
+    # x axis goes to 100,000, or further if the budget is higher (so the budget line is always visible)
+    x_max = max(100000, budget * 1.08) if budget else 100000
+
+    # Shaded area + dashed line = universities within budget
     if budget:
         fig.add_vrect(x0=0, x1=budget, fillcolor=LAVENDER, opacity=0.55, line_width=0, layer="below")
+        fig.add_vline(x=budget, line_width=1.5, line_dash="dash", line_color=PURPLE_MID)
+        fig.add_annotation(x=budget, y=1, xref="x", yref="paper", yanchor="bottom", showarrow=False,
+                           text=f"Budget: NTD {budget:,}/month", font=dict(size=13, color=PURPLE))
 
     hover = "<b>%{text}</b><br>QS rank %{y}<br>NTD %{x:,} per month<extra></extra>"
 
@@ -93,43 +99,44 @@ def value_map_chart(unis, budget, shortlist, picked_id, colour_by="fit"):
         marker=dict(size=8, color=GREY, line=dict(width=1, color="white")),
     ))
 
-    # Layer 2: universities that fit the profile
+    # Layer 2: purple dots = fits the profile
     fit = unis[unis["fits"]]
-    if colour_by == "chance":
-        # one trace per chance level, so each gets its own colour and legend entry
-        for level in ["High", "Medium", "Low"]:
-            part = fit[fit["chance"] == level]
-            fig.add_trace(go.Scatter(
-                x=part["monthly_cost"], y=part["qs_rank"], text=part["uni_name"],
-                customdata=part["uni_id"], mode="markers", hovertemplate=hover, name=f"{level} chance",
-                marker=dict(size=11, color=CHANCE_COLOUR[level], line=dict(width=1, color="white")),
-            ))
-    else:
+    fig.add_trace(go.Scatter(
+        x=fit["monthly_cost"], y=fit["qs_rank"], text=fit["uni_name"],
+        customdata=fit["uni_id"], mode="markers", hovertemplate=hover, name="Fits your profile",
+        marker=dict(size=11, color=PURPLE, line=dict(width=1, color="white")),
+    ))
+
+    # Layer 3: black rings = unis added to compare (legend entry only when there are some)
+    mine = unis[unis["uni_id"].isin(shortlist)]
+    if len(mine):
         fig.add_trace(go.Scatter(
-            x=fit["monthly_cost"], y=fit["qs_rank"], text=fit["uni_name"],
-            customdata=fit["uni_id"], mode="markers", hovertemplate=hover, name="Fits your profile",
-            marker=dict(size=11, color=PURPLE, line=dict(width=1, color="white")),
+            x=mine["monthly_cost"], y=mine["qs_rank"], text=mine["uni_name"],
+            customdata=mine["uni_id"], mode="markers", hovertemplate=hover,
+            name=f"Added unis ({len(mine)})",
+            marker=dict(size=16, color="rgba(0,0,0,0)", line=dict(width=3, color=INK)),
         ))
 
-    # Layer 3: rings on top for shortlisted (black) and clicked (orange) universities
-    ringed = unis[unis["uni_id"].isin(shortlist) | (unis["uni_id"] == picked_id)]
-    ring_colour = [INK if uid in shortlist else ORANGE for uid in ringed["uni_id"]]
-    fig.add_trace(go.Scatter(
-        x=ringed["monthly_cost"], y=ringed["qs_rank"], text=ringed["uni_name"],
-        customdata=ringed["uni_id"], mode="markers", hovertemplate=hover, showlegend=False,
-        marker=dict(size=15, color="rgba(0,0,0,0)", line=dict(width=3, color=ring_colour)),
-    ))
+    # Layer 4: orange ring = the university the student clicked (if it is not added)
+    clicked = unis[(unis["uni_id"] == picked_id) & ~unis["uni_id"].isin(shortlist)]
+    if len(clicked):
+        fig.add_trace(go.Scatter(
+            x=clicked["monthly_cost"], y=clicked["qs_rank"], text=clicked["uni_name"],
+            customdata=clicked["uni_id"], mode="markers", hovertemplate=hover, showlegend=False,
+            marker=dict(size=16, color="rgba(0,0,0,0)", line=dict(width=3, color=ORANGE)),
+        ))
 
     # Y axis: QS rank on a log scale, best (rank 1) at the TOP
     ticks = [10, 50, 100, 300, 600, 1400]
     fig.update_yaxes(type="log", autorange="reversed", tickvals=ticks,
                      ticktext=[f"#{t}" for t in ticks], title_text="QS rank (log scale)",
                      gridcolor="#f3f2f6", zeroline=False)
-    fig.update_xaxes(range=[0, 100000], tickformat=",", title_text="Monthly cost in the university's city (NTD)",
+    fig.update_xaxes(range=[0, x_max], tickformat=",", title_text="Monthly cost in the university's city (NTD)",
                      gridcolor="#f3f2f6", zeroline=False)
-    base_layout(fig, 480)
-    fig.update_layout(clickmode="event", showlegend=True,
-                      legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0))
+    base_layout(fig, 520)
+    # legend sits above the budget label, so the two never overlap
+    fig.update_layout(clickmode="event", showlegend=True, margin=dict(l=10, r=40, t=80, b=50),
+                      legend=dict(orientation="h", y=1.1, yanchor="bottom", x=0))
     return fig
 
 
@@ -158,7 +165,7 @@ def ranking_chart(shortlist_df, others_df=None):
     # shortlisted universities: big dots coloured by chance
     mine = df[df["in_shortlist"]]
     fig.add_trace(go.Scatter(
-        x=mine["qs_rank"], y=mine["uni_name"], mode="markers+text", name="Your shortlist",
+        x=mine["qs_rank"], y=mine["uni_name"], mode="markers+text", name="Your added unis",
         text=mine["rank_text"], textposition="middle right", textfont=dict(size=12, color=INK),
         marker=dict(size=14, color=[CHANCE_COLOUR[c] for c in mine["chance"]]),
         customdata=mine["chance"],
@@ -169,7 +176,7 @@ def ranking_chart(shortlist_df, others_df=None):
     extra = df[~df["in_shortlist"]]
     if len(extra):
         fig.add_trace(go.Scatter(
-            x=extra["qs_rank"], y=extra["uni_name"], mode="markers+text", name="Not in your shortlist",
+            x=extra["qs_rank"], y=extra["uni_name"], mode="markers+text", name="Not added",
             text=extra["rank_text"], textposition="middle right", textfont=dict(size=11, color=MUTED),
             marker=dict(size=10, color=GREY), customdata=extra["chance"],
             hovertemplate="<b>%{y}</b><br>QS rank %{x}<br>%{customdata} chance<extra></extra>",
@@ -183,58 +190,94 @@ def ranking_chart(shortlist_df, others_df=None):
 
 
 def cost_chart(shortlist_df, months=1):
-    """Stacked bars: rent + food + transport. Orange mark = NTHU scholarship.
+    """"How much would I need to pay?"  Stacked bars: rent + food + transport.
 
+    - the total is written at the end of each bar
+    - the orange mark is the NTHU scholarship, with its amount written above it
     months : CONTROL "Period" -> 1 = per month, 5 = one semester (about 5 months)
              Every amount (and the scholarship) is multiplied by this number.
     """
-    df = shortlist_df
+    df = shortlist_df.copy()
+    for column in ["rent", "food", "transport", "scholarship_amount"]:
+        df[column] = df[column] * months
+    df["total"] = df["rent"] + df["food"] + df["transport"]
     names = df["uni_name"].tolist()
     period = "per month" if months == 1 else f"per semester ({months} months)"
     fig = go.Figure()
 
+    # 1) the three stacked segments, in the same order as the legend (left to right)
     for column, label, colour in [("rent", "Rent", PURPLE_DARK),
                                   ("food", "Food", PURPLE_MID),
-                                  ("transport", "Transport", LAVENDER_PALE)]:
+                                  ("transport", "Transport", TRANSPORT_GREY)]:
         fig.add_trace(go.Bar(
-            x=df[column] * months, y=names, orientation="h", name=label, marker_color=colour,
+            x=df[column], y=names, orientation="h", name=label, marker_color=colour,
             hovertemplate="<b>%{y}</b><br>" + label + ": NTD %{x:,} " + period + "<extra></extra>",
         ))
 
-    # scholarship = an orange vertical tick on each bar
+    # 2) scholarship = an orange vertical tick on each bar
     fig.add_trace(go.Scatter(
-        x=df["scholarship_amount"] * months, y=names, mode="markers", name="Scholarship",
-        marker=dict(symbol="line-ns", size=26, line=dict(width=3, color=ORANGE)),
+        x=df["scholarship_amount"], y=names, mode="markers", name="Scholarship",
+        marker=dict(symbol="line-ns", size=34, line=dict(width=3, color=ORANGE)),
         hovertemplate="<b>%{y}</b><br>Scholarship: NTD %{x:,} " + period + "<extra></extra>",
     ))
 
-    fig.update_layout(barmode="stack")
-    fig.update_xaxes(tickformat=",", title_text=f"NTD {period}", gridcolor="#f3f2f6", zeroline=False)
+    # 3) total at the end of each bar (text only, no legend entry)
+    fig.add_trace(go.Scatter(
+        x=df["total"], y=names, mode="text", text=[f"  {t:,}" for t in df["total"]],
+        textposition="middle right", textfont=dict(size=13, color=INK, family="Inter, sans-serif"),
+        showlegend=False, hoverinfo="skip",
+    ))
+
+    # 4) "Scholarship 25,000" written just above each orange mark
+    for _, uni in df.iterrows():
+        fig.add_annotation(x=uni["scholarship_amount"], y=uni["uni_name"], yshift=30, yanchor="bottom", showarrow=False,
+                           text=f"Scholarship {int(uni['scholarship_amount']):,}",
+                           font=dict(size=11, color=ORANGE))
+
+    # leave room on the right for the totals
+    x_max = float(max(df["total"].max(), df["scholarship_amount"].max()) * 1.18)
+    axis_title = ("Estimated monthly living cost (NTD)" if months == 1
+                  else f"Estimated living cost per semester, {months} months (NTD)")
+    fig.update_layout(barmode="stack", bargap=0.45)
+    fig.update_xaxes(range=[0, x_max], tickformat=",", title_text=axis_title, gridcolor="#f3f2f6", zeroline=False)
     fig.update_yaxes(categoryorder="array", categoryarray=names[::-1], automargin=True)
-    base_layout(fig, 110 + 46 * len(df))
-    fig.update_layout(showlegend=True, legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0))
+    base_layout(fig, 150 + 80 * len(df))
+    # traceorder="normal" keeps the legend as Rent -> Food -> Transport -> Scholarship
+    fig.update_layout(showlegend=True, margin=dict(l=10, r=40, t=40, b=50),
+                      legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0, traceorder="normal"))
     return fig
 
 
-def english_chart(shortlist_df, my_level):
-    """Required English level (dot) against the student's own level (shaded area)."""
+def english_chart(shortlist_df, my_level, my_language=None):
+    """English level each university needs (dot) vs. the student's level (shaded area),
+    plus a right-hand column "Other language programs" (German, Japanese, ...).
+
+    my_level    : "A1" ... "C2", or "Any" (= "All levels": no shading)
+    my_language : the "Other language I speak" choice; a matching language pill turns green
+    """
     df = shortlist_df
     names = df["uni_name"].tolist()
-    my_index = ENGLISH_LEVELS.index(my_level)
+    has_my_level = my_level in ENGLISH_LEVELS          # False when "All levels" is chosen
+    LANG_X = 7.2                                        # x position of the "Other language" column
     fig = go.Figure()
 
     # invisible points so every university gets a row, even without a dot
     fig.add_trace(go.Scatter(x=[0] * len(names), y=names, mode="markers",
-                             marker=dict(opacity=0), hoverinfo="skip"))
+                             marker=dict(opacity=0), hoverinfo="skip", showlegend=False))
 
-    # shaded area = every level up to the student's level
-    fig.add_vrect(x0=-0.5, x1=my_index + 0.5, fillcolor=LAVENDER, opacity=0.8, line_width=0, layer="below")
+    # shaded area = every level up to the student's level (skipped for "All levels")
+    if has_my_level:
+        fig.add_vrect(x0=-0.5, x1=ENGLISH_LEVELS.index(my_level) + 0.5,
+                      fillcolor=LAVENDER, opacity=0.8, line_width=0, layer="below")
+        # legend entry for the shaded area (a square, drawn off-screen)
+        fig.add_trace(go.Scatter(x=[None], y=[None], mode="markers", name=f"Your level ({my_level})",
+                                 marker=dict(symbol="square", size=14, color=LAVENDER)))
 
     # dots only for universities that list a required level
     has_level = df[df["english_requirement"].notna() & (df["eng_program"] == "YES")]
     fig.add_trace(go.Scatter(
         x=[ENGLISH_LEVELS.index(level) for level in has_level["english_requirement"]],
-        y=has_level["uni_name"], mode="markers",
+        y=has_level["uni_name"], mode="markers", name="Required English level",
         marker=dict(size=14, color=PURPLE_DARK),
         customdata=has_level["english_requirement"],
         hovertemplate="<b>%{y}</b><br>Needs English %{customdata}<extra></extra>",
@@ -245,7 +288,25 @@ def english_chart(shortlist_df, my_level):
         fig.add_annotation(x=0, y=uni["uni_name"], xanchor="left", showarrow=False,
                            text=uni["english_text"], font=dict(size=12, color=MUTED))
 
-    fig.update_xaxes(range=[-0.5, 5.5], tickvals=list(range(6)), ticktext=ENGLISH_LEVELS,
-                     title_text=f"CEFR level (shaded = up to your level, {my_level})", gridcolor="#f3f2f6")
+    # right-hand column: other language programs (pill per university)
+    fig.add_vline(x=6.0, line_width=1, line_color="#ebe9f0")
+    fig.add_annotation(x=LANG_X, y=1, xref="x", yref="paper", yanchor="bottom", showarrow=False,
+                       text="<b>Other language programs</b>", font=dict(size=12, color=INK))
+    for _, uni in df.iterrows():
+        language = uni["other_language"] if isinstance(uni["other_language"], str) else "Not listed"
+        matches = isinstance(my_language, str) and language == my_language
+        fig.add_annotation(x=LANG_X, y=uni["uni_name"], showarrow=False, text=f"<b>{language}</b>",
+                           font=dict(size=12, color=INK),
+                           bgcolor="#dcfce7" if matches else LAVENDER,      # green = the language you speak
+                           bordercolor="#dcfce7" if matches else LAVENDER, borderpad=5)
+
+    axis_title = (f"CEFR level (shaded = up to your level, {my_level})" if has_my_level
+                  else "CEFR level (all levels shown: choose your level in Tab 1 to compare)")
+    fig.update_xaxes(range=[-0.5, 8.4], tickvals=list(range(6)), ticktext=ENGLISH_LEVELS,
+                     title_text=axis_title, gridcolor="#f3f2f6", zeroline=False)
     fig.update_yaxes(categoryorder="array", categoryarray=names[::-1], automargin=True)
-    return base_layout(fig, 90 + 46 * len(df))
+    base_layout(fig, 130 + 46 * len(df))
+    fig.update_layout(showlegend=True, margin=dict(l=10, r=40, t=50, b=50),
+                      # legend on the left, "Other language programs" heading on the right: no overlap
+                      legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0, xanchor="left"))
+    return fig

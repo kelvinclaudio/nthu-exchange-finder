@@ -31,31 +31,25 @@ def check(description, dashboard_value, sql_value):
 
 
 # ---- CHECK 1: "Universities that fit" with the default profile -----------------
-# Default profile = English B2, budget NTD 50,000, everything else "any".
+# Default profile = English "All levels", budget NTD 50,000, everything else "any".
 default = data.match_universities(data.DEFAULT_PROFILE)
 check("KPI 'Universities that fit' (default profile)",
       int(default["fits"].sum()),
-      sql_one("""SELECT COUNT(*) FROM v_university_profile
-                 WHERE monthly_cost <= 50000
-                   AND (eng_program = 'NO' OR english_requirement IS NULL
-                        OR english_requirement IN ('A1','A2','B1','B2'))"""))
+      sql_one("SELECT COUNT(*) FROM v_university_profile WHERE monthly_cost <= 50000"))
 
 # ---- CHECK 2: "Best QS rank" with the default profile --------------------------
 check("KPI 'Best QS rank' (default profile)",
       int(default[default["fits"]]["qs_rank"].min()),
-      sql_one("""SELECT MIN(qs_rank) FROM v_university_profile
-                 WHERE monthly_cost <= 50000
-                   AND (eng_program = 'NO' OR english_requirement IS NULL
-                        OR english_requirement IN ('A1','A2','B1','B2'))"""))
+      sql_one("SELECT MIN(qs_rank) FROM v_university_profile WHERE monthly_cost <= 50000"))
 
 # ---- CHECK 3: Country filter (Japan, no budget limit) --------------------------
-japan = data.match_universities(dict(data.DEFAULT_PROFILE, country="Japan", budget=0, english="C2"))
+japan = data.match_universities(dict(data.DEFAULT_PROFILE, country="Japan", budget=0))
 check("Country filter: universities in Japan",
       int(japan["fits"].sum()),
       sql_one("SELECT COUNT(*) FROM v_university_profile WHERE country_name = 'Japan'"))
 
 # ---- CHECK 4: Department filter (Computer Science -> 'Computer Science & IT') ---
-cs = data.match_universities(dict(data.DEFAULT_PROFILE, dept="Computer Science", budget=0, english="C2"))
+cs = data.match_universities(dict(data.DEFAULT_PROFILE, dept="Computer Science", budget=0))
 check("Department filter: universities with Computer Science & IT courses",
       int(cs["fits"].sum()),
       sql_one("""SELECT COUNT(DISTINCT uf.uni_id) FROM University_Field uf
@@ -83,6 +77,15 @@ check("Applicants per spot of TU Munich",
 # ---- CHECK 7: Empty result does not crash --------------------------------------
 nothing = data.match_universities(dict(data.DEFAULT_PROFILE, budget=1000))
 check("Budget NTD 1,000 gives 0 universities (no crash)", int(nothing["fits"].sum()), 0)
+
+# ---- CHECK 8: choosing English B2 hides universities that need C1 or C2 -------
+b2 = data.match_universities(dict(data.DEFAULT_PROFILE, english="B2"))
+check("English B2 + budget NTD 50,000",
+      int(b2["fits"].sum()),
+      sql_one("""SELECT COUNT(*) FROM v_university_profile
+                 WHERE monthly_cost <= 50000
+                   AND (eng_program = 'NO' OR english_requirement IS NULL
+                        OR english_requirement IN ('A1','A2','B1','B2'))"""))
 
 print("\nALL CHECKS PASSED" if failures == 0 else f"\n{failures} CHECK(S) FAILED")
 raise SystemExit(1 if failures else 0)

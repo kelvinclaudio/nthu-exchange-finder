@@ -1,4 +1,4 @@
-# NTHU Exchange Finder
+# NTHU Exchange Uni Finder
 
 A dashboard that helps an NTHU student find, shortlist and compare exchange partner universities.
 Built with **Python, SQLite, Plotly, Dash** and **Bootstrap** (dash-bootstrap-components).
@@ -54,21 +54,25 @@ py database/build_database.py
 
 ## How the page works
 
-1. **01 Your profile** – About you (department, degree, term, English, other language) and your preferences
-   (country/continent, budget, chance). Every view below follows these filters.
-2. **KPI cards** – how many universities fit, best rank, lowest cost, how many have a high chance.
-3. **02 Explore** – *Results* table (search, sort, "+ Add") and *Value map* (cost vs. QS rank; click a dot to see
-   why it does or does not fit). Shortlist up to 4.
-4. **03 Compare** – charts for the shortlist, then summary cards.
+The page has three tabs:
+
+1. **1 Set your profile** – About you (department, degree, term, English level, other language) and your preferences
+   (country/continent, budget, chance). English starts at "All levels" (no English filter).
+   **Set profile** opens Tab 2; **Reset profile** puts every filter back to its starting value.
+2. **2 Explore options** – 3 KPI cards (unis that fit, best QS rank, lowest monthly cost), then the *Results* table
+   (search, sort, "+ Add") and the *Value map* (cost vs. QS rank; click a dot to see why it does or does not fit).
+   Add up to 4 unis to compare; **Clear uni added** empties the list. Hover over a High / Medium / Low label
+   to see the survey popularity, spots and applications behind it.
+3. **3 Compare unis** – charts for the added unis, then a summary card for each.
 
 ### The interactive Plotly views and their controls
 
-| View | Question it answers | Its own control | Code |
+| View | Question it answers | Control(s) | Code |
 |---|---|---|---|
-| Value map | Where do I get the best ranking for my money? | "Colour dots by" (fits me / chance) + all profile filters + click a dot | `charts.value_map_chart`, `app.update_explore` |
-| QS ranking | How do my choices rank, and are there better options? | "Show" (my shortlist / + top 10 that fit) | `charts.ranking_chart`, `app.update_ranking_chart` |
-| Cost breakdown | What will I pay, and does the scholarship cover it? | "Period" (per month / per semester) | `charts.cost_chart`, `app.update_cost_chart` |
-| English requirement | Can I meet each university's English level? | "My English (CEFR)" in the profile | `charts.english_chart`, `app.update_english_chart` |
+| Value map (Tab 2) | Where do I get the best ranking for my money? | Every profile filter in Tab 1 + click a dot | `charts.value_map_chart`, `app.update_explore` |
+| QS ranking (Tab 3) | How do my choices rank, and are there better options? | "Show" (my added unis / + top 10 that fit) | `charts.ranking_chart`, `app.update_ranking_chart` |
+| How much would I need to pay? (Tab 3) | What will I pay, and does the scholarship cover it? | "Period" (per month / per semester) | `charts.cost_chart`, `app.update_cost_chart` |
+| English requirement (Tab 3) | Can I meet each university's English level, and which other languages are taught? | "My English (CEFR)" and "Other language I speak" in Tab 1 | `charts.english_chart`, `app.update_english_chart` |
 
 ## Database
 

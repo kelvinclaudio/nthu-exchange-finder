@@ -39,11 +39,14 @@ def run_sql(sql, params=()):
 # One row per university.
 # v_university_profile is a VIEW inside the database that already joins
 #   University + City + Country + v_university_chance.
-# Here we join it again with University_Field + Field to list each university's fields.
+# Here we also join v_university_chance (number of applications, for the chance tooltip)
+# and University_Field + Field to list each university's fields.
 UNIVERSITY_SQL = """
 SELECT p.*,
+       ch.applications,
        GROUP_CONCAT(f.field_name, ';') AS fields
 FROM v_university_profile AS p
+JOIN v_university_chance  AS ch ON ch.uni_id  = p.uni_id
 JOIN University_Field     AS uf ON uf.uni_id  = p.uni_id
 JOIN Field                AS f  ON f.field_id = uf.field_id
 GROUP BY p.uni_id
@@ -65,6 +68,7 @@ ORDER BY c.college_id, d.dept_id
 # 3. Fixed lists used by the dashboard
 # ---------------------------------------------------------------------------
 ENGLISH_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"]   # CEFR levels, lowest to highest
+NO_ENGLISH_FILTER = "Any"   # value of the "All levels" option in "My English (CEFR)" (the default)
 
 # Countries grouped by continent (for the Country dropdown)
 CONTINENTS = {
@@ -86,7 +90,7 @@ CHANCE_ORDER = {"High": 0, "Medium": 1, "Low": 2}       # used for sorting (best
 
 # The profile a student sees when the page first opens (and after "Reset profile")
 DEFAULT_PROFILE = {
-    "dept": "All", "degree": "All", "term": "All", "english": "B2", "lang": "All",
+    "dept": "All", "degree": "All", "term": "All", "english": "Any", "lang": "All",   # "Any" = All levels
     "country": "All", "budget": 50000, "chance": "All",
     "eng_only": False, "covered": False,
 }
@@ -178,8 +182,9 @@ def reasons_not_a_fit(uni, profile):
             reasons.append("only takes students in " + uni["terms_offered"])
 
     # English: the student's CEFR level must be at least the required level
+    # ("All levels" = skip this rule, so universities with any English requirement stay visible)
     required = uni["english_requirement"]
-    if uni["eng_program"] == "YES" and pd.notna(required):
+    if profile["english"] != NO_ENGLISH_FILTER and uni["eng_program"] == "YES" and pd.notna(required):
         if ENGLISH_LEVELS.index(required) > ENGLISH_LEVELS.index(profile["english"]):
             reasons.append("needs English " + required)
 
@@ -251,6 +256,21 @@ def search_and_sort(fits, search_text, sort_by):
 # ---------------------------------------------------------------------------
 # 6. Small text helpers used by the page
 # ---------------------------------------------------------------------------
+POPULARITY_WORDS = {"A": "A (most chosen)", "B": "B", "C": "C", "D": "D (least chosen)"}
+
+
+def chance_details(uni):
+    """Text shown when the student hovers over a High / Medium / Low label."""
+    terms = 6 if uni["terms_offered"] == "Fall & Spring" else 3
+    return (f"{uni['chance']} chance of getting in\n"
+            f"Survey popularity: grade {POPULARITY_WORDS[uni['popularity_category']]}\n"
+            f"Spots per term: {uni['quota']}\n"
+            f"Takes students in: {uni['terms_offered']}\n"
+            f"Applications 2023–2026: {uni['applications']} over {terms} terms\n"
+            f"Expected applicants per spot: {uni['applications_per_spot']:.1f}\n"
+            f"({uni['applications']} ÷ {terms} terms ÷ {uni['quota']} spots)")
+
+
 def money(amount):
     """12345 -> 'NTD 12,345'"""
     return f"NTD {int(amount):,}"

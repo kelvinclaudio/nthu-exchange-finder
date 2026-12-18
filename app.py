@@ -1,5 +1,5 @@
 """
-app.py  -  the Exchange Finder dashboard (Dash + Plotly + Bootstrap)
+app.py  -  the NTHU Exchange Uni Finder dashboard (Dash + Plotly + Bootstrap)
 =====================================================================
 
 HOW TO RUN
@@ -8,11 +8,10 @@ HOW TO RUN
 HOW THIS FILE IS ORGANISED
     PART 1  setup (create the Dash app)
     PART 2  small helper functions that build pieces of the page
-    PART 3  the LAYOUT  (what the page looks like)
-                01 Your profile      -> the filters
-                   KPI cards         -> 4 summary numbers
-                02 Explore           -> Results table  +  Value map
-                03 Compare           -> 3 charts for the shortlist (each with its control) + summary cards
+    PART 3  the LAYOUT  (what the page looks like) - three tabs:
+                Tab 1 "Set your profile"  -> the filters + Set profile / Reset profile buttons
+                Tab 2 "Explore options"   -> 3 KPI cards, Results table + Value map
+                Tab 3 "Compare unis"      -> 3 charts for the added unis (each with its control) + summary cards
     PART 4  the CALLBACKS (what happens when the student clicks or types)
 
 WHERE THE DATA COMES FROM
@@ -32,7 +31,7 @@ import data
 # =============================================================================
 app = Dash(
     __name__,
-    title="NTHU Exchange Finder",
+    title="NTHU Exchange Uni Finder",
     external_stylesheets=[
         dbc.themes.BOOTSTRAP,   # Bootstrap: grid (Row/Col), cards, tabs, checkboxes
         "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap",
@@ -95,7 +94,7 @@ def country_options():
 
 
 def kpi_card(title, value_id, sub_id):
-    """One of the four summary numbers under the profile."""
+    """One of the three summary numbers at the top of the Explore tab."""
     return html.Div([
         html.Div(title, className="t"),
         html.Div("–", id=value_id, className="v"),
@@ -108,16 +107,17 @@ def section_head(number, title, hint=""):
                      html.Span(hint, className="hint")], className="section-head")
 
 
-def chance_pill(chance):
-    """Coloured label: High / Medium / Low."""
-    return html.Span(chance, className=f"pill pill-{chance.lower()}")
+def chance_pill(uni):
+    """Coloured label High / Medium / Low. Hovering over it shows the details behind it
+    (survey popularity, spots, applications, applicants per spot)."""
+    return html.Span(uni["chance"], className=f"pill pill-{uni['chance'].lower()}", title=data.chance_details(uni))
 
 
 def results_table(page_df, shortlist):
     """Build the Results table for one page of universities."""
     full = len(shortlist) >= data.MAX_SHORTLIST
     header = html.Thead(html.Tr([
-        html.Th("Shortlist"), html.Th("University"), html.Th("City"), html.Th("QS rank", className="num"),
+        html.Th("Compare"), html.Th("University"), html.Th("City"), html.Th("QS rank", className="num"),
         html.Th("Chance"), html.Th("English"), html.Th("Other language"), html.Th("Terms"),
         html.Th("Monthly cost", className="num"), html.Th("After scholarship", className="num"),
         html.Th("Degrees"),
@@ -134,8 +134,7 @@ def results_table(page_df, shortlist):
             html.Td(uni["uni_name"], className="name"),
             html.Td([uni["city_name"], html.Span(" · " + uni["country_name"], className="hint")]),
             html.Td(uni["rank_text"], className="num"),
-            html.Td([chance_pill(uni["chance"]),
-                     html.Span(f"  {uni['applications_per_spot']:.1f}/spot", className="hint")]),
+            html.Td(chance_pill(uni)),      # hover for the details
             html.Td(uni["english_text"]),
             html.Td(uni["other_language"] if isinstance(uni["other_language"], str) else "Not listed"),
             html.Td(uni["terms_offered"]),
@@ -154,14 +153,14 @@ def facts_grid(pairs):
 
 
 def summary_card(uni):
-    """Shortlist summary card at the bottom of section 03."""
+    """Summary card of one added uni (bottom of the Compare tab)."""
     return dbc.Col(html.Div([
         html.Div([
             html.Div([html.Div(uni["uni_name"], style={"fontWeight": 600, "fontSize": "15px"}),
                       html.Div(f"{uni['city_name']}, {uni['country_name']} · QS {uni['rank_text']}",
                                className="hint")]),
             html.Button("×", id={"type": "remove-btn", "index": int(uni["uni_id"])},
-                        className="x-btn", title="Remove from shortlist"),
+                        className="x-btn", title="Remove from compare"),
         ], style={"display": "flex", "justifyContent": "space-between", "gap": "8px"}),
         html.Div(style={"height": "12px"}),
         facts_grid([
@@ -204,23 +203,20 @@ def chart_box(title, subtitle, graph_id, control=None):
 # =============================================================================
 D = data.DEFAULT_PROFILE   # short name, used for starting values
 
+# ---------- HEADER: title + one-line description ----------
 header = html.Div(html.Div([
-    html.Div([html.Div("NTHU · Global Affairs", className="kicker"),
-              html.Div("Exchange Finder", className="app-title")]),
+    html.Div([
+        html.Div("NTHU Exchange Uni Finder", className="app-title"),
+        # The DECISION this dashboard supports (the brief starts from User -> Goal -> Decision)
+        html.Div("Set your profile, discover matching partner universities, compare up to four, and choose "
+                 "your preferred destinations for your NTHU exchange application.", className="app-desc"),
+    ], className="title-block"),
     html.Div([html.Span("202 partner universities", className="chip"),
               html.Span("159 cities", className="chip"), html.Span("48 countries", className="chip")]),
 ], className="inner"), className="top-bar")
 
-hero = html.Div([
-    # The DECISION this dashboard supports (the brief starts from User -> Goal -> Decision)
-    html.H2("Which universities should I put on my exchange application?"),
-    html.P("Set your profile, explore the partner universities that fit you, then compare up to 4 "
-           "side by side and pick the ones to list on your NTHU exchange application."),
-], className="hero")
-
-# ---------- 01 YOUR PROFILE ----------
-profile_section = html.Div([
-    section_head("01", "Your profile", "applies to every view below"),
+# ---------- TAB 1: SET YOUR PROFILE ----------
+profile_tab = html.Div([
     html.Div([
         html.Div("About you", className="group-title"),
         dbc.Row([
@@ -234,7 +230,10 @@ profile_section = html.Div([
                      dropdown("term", [{"label": "Either term", "value": "All"}, {"label": "Fall", "value": "F"},
                                        {"label": "Spring", "value": "S"}], D["term"])], lg=2, md=4, className="mb-3"),
             dbc.Col([label("My English (CEFR)", "english"),
-                     dropdown("english", data.ENGLISH_LEVELS, D["english"])], lg=2, md=4, className="mb-3"),
+                     # "All levels" (the default) = do not filter by English level
+                     dropdown("english", [{"label": "All levels", "value": data.NO_ENGLISH_FILTER}] +
+                              [{"label": level, "value": level} for level in data.ENGLISH_LEVELS],
+                              D["english"])], lg=2, md=4, className="mb-3"),
             dbc.Col([label("Other language I speak", "lang"),
                      dropdown("lang", [{"label": "No preference", "value": "All"}] +
                               [{"label": l, "value": l} for l in data.OTHER_LANGUAGES], D["lang"], searchable=True)],
@@ -258,33 +257,31 @@ profile_section = html.Div([
             dbc.Checkbox(id="eng-only", label="English-taught programs only", value=D["eng_only"]),
             dbc.Checkbox(id="covered", label="Scholarship covers full monthly cost", value=D["covered"]),
             html.Div(style={"flex": 1}),
-            html.Button("Reset profile", id="reset-btn", className="btn-soft"),
-        ], style={"display": "flex", "flexWrap": "wrap", "gap": "24px", "alignItems": "center"}),
+            # "Set profile" opens Tab 2 (the filters already apply as soon as they change)
+            html.Button("Set profile", id="set-btn", className="btn-purple"),
+            html.Button("Reset profile", id="reset-btn", className="btn-purple"),
+        ], style={"display": "flex", "flexWrap": "wrap", "gap": "16px", "alignItems": "center"}),
     ], className="box"),
-], className="section")
+], className="tab-body")
 
-# ---------- KPI cards ----------
+# ---------- TAB 2: EXPLORE OPTIONS ----------
 kpi_row = dbc.Row([
-    dbc.Col(kpi_card("Universities that fit", "kpi-fit", "kpi-fit-sub"), lg=3, md=6, className="mb-3"),
-    dbc.Col(kpi_card("Best QS rank", "kpi-rank", "kpi-rank-sub"), lg=3, md=6, className="mb-3"),
-    dbc.Col(kpi_card("Lowest monthly cost", "kpi-cost", "kpi-cost-sub"), lg=3, md=6, className="mb-3"),
-    dbc.Col(kpi_card("High chance of getting in", "kpi-high", "kpi-high-sub"), lg=3, md=6, className="mb-3"),
-], className="section")
+    dbc.Col(kpi_card("Universities that fit", "kpi-fit", "kpi-fit-sub"), md=4, className="mb-3"),
+    dbc.Col(kpi_card("Best QS rank", "kpi-rank", "kpi-rank-sub"), md=4, className="mb-3"),
+    dbc.Col(kpi_card("Lowest monthly cost", "kpi-cost", "kpi-cost-sub"), md=4, className="mb-3"),
+])
 
-# ---------- 02 EXPLORE ----------
-results_tab = html.Div([
+results_view = html.Div([
     dbc.Row([
-        dbc.Col(html.P("All universities that fit your profile.", className="hint", style={"margin": 0}),
-                md=4, className="align-self-end mb-3"),
         dbc.Col([label("Search", "search"),
                  dcc.Input(id="search", type="text", placeholder="University, city or country",
-                           className="text-input")], md=4, className="mb-3"),
+                           className="text-input")], md=6, className="mb-3"),
         dbc.Col([label("Sort by", "sort"),
                  dropdown("sort", [{"label": "QS rank (best first)", "value": "rank"},
                                    {"label": "Chance (best first)", "value": "chance"},
                                    {"label": "Monthly cost (lowest)", "value": "cost"},
                                    {"label": "Cost after scholarship", "value": "net"},
-                                   {"label": "Name (A–Z)", "value": "name"}], "rank")], md=4, className="mb-3"),
+                                   {"label": "Name (A–Z)", "value": "name"}], "rank")], md=6, className="mb-3"),
     ]),
     html.Div([
         html.Div(id="results-table", className="table-scroll"),
@@ -294,73 +291,75 @@ results_tab = html.Div([
                       html.Button("Next", id="next-btn", className="btn-soft", style={"marginLeft": "8px"})]),
         ], className="pager"),
     ], className="table-box"),
-    html.P("Chance combines how popular each university was in the NTHU pre-application survey with how many "
-           "spots it has: expected applicants per spot (High below 1, Medium 1–2, Low above 2).",
+    html.P("Hover over a High / Medium / Low label to see the details behind it.",
            className="hint", style={"marginTop": "10px", "fontSize": "12px"}),
 ])
 
-value_map_tab = dbc.Row([
+value_map_view = dbc.Row([
     dbc.Col(html.Div([
         html.H4("Where do I get the best ranking for my money?"),
-        html.P("All 202 partners · up = better QS rank (log scale) · left = cheaper · "
-               "shaded = within your budget · click a dot for details", className="sub"),
-        # CONTROL for this chart: what the dot colour means
-        switch("map-colour", "Colour dots by", [{"label": "Fits my profile", "value": "fit"},
-                                                {"label": "Chance of getting in", "value": "chance"}], "fit"),
+        html.P("All 202 partner universities are shown. Universities that match your filters are highlighted, "
+               "and the unis you added are outlined in black.", className="sub"),
+        html.P("Up = better QS rank (log scale) · Left = cheaper · Shaded = within your budget · "
+               "Click a dot for details.", className="sub"),
+        # this chart responds to every profile filter (Tab 1) and to clicks on its dots
         dcc.Graph(id="value-map", config={"displayModeBar": False}),
     ], className="box"), lg=8, className="mb-3"),
     dbc.Col(html.Div([
         html.Div("Selected university", className="hint"),
         html.Div(id="map-detail", style={"margin": "8px 0 12px"}),
-        html.Button("Add to shortlist", id="map-add", className="btn-main", style={"display": "none", "width": "100%"}),
+        html.Button("Add to compare", id="map-add", className="btn-main", style={"display": "none", "width": "100%"}),
         html.Hr(style={"borderColor": "#f3f2f6"}),
         html.Div("Best ranked within your profile", className="hint", style={"marginBottom": "6px"}),
         html.Div(id="best-list"),
     ], className="box"), lg=4, className="mb-3"),
 ])
 
-explore_section = html.Div([
-    section_head("02", "Explore", f"add any university to your shortlist (max {data.MAX_SHORTLIST})"),
+explore_tab = html.Div([
+    kpi_row,
     html.Div([
-        dbc.Tabs([dbc.Tab(results_tab, label="Results", tab_id="results"),
-                  dbc.Tab(value_map_tab, label="Value map", tab_id="map")],
-                 id="tabs", active_tab="results", className="explore-tabs"),
+        html.Span(f"All unis that fit your profile. Add max {data.MAX_SHORTLIST} to compare in Tab 3.", className="hint"),
         html.Div([
-            html.Span(["Shortlist", html.Span("0", id="shortlist-count", className="badge-count"),
+            html.Span(["Unis added", html.Span("0", id="shortlist-count", className="badge-count"),
                        f"of {data.MAX_SHORTLIST}"], className="hint"),
-            html.Button("Clear shortlist", id="clear-btn", className="btn-soft", style={"marginLeft": "12px"}),
-        ], style={"position": "absolute", "right": 0, "top": 0, "display": "flex", "alignItems": "center"}),
-    ], style={"position": "relative"}),
-    html.Div(id="limit-msg", className="hint", style={"color": "#9a3412"}),
-], className="section")
+            html.Button("Clear uni added", id="clear-btn", className="btn-purple", style={"marginLeft": "12px"}),
+        ], style={"display": "flex", "alignItems": "center"}),
+    ], style={"display": "flex", "flexWrap": "wrap", "justifyContent": "space-between", "alignItems": "center",
+              "gap": "12px", "margin": "8px 0 16px"}),
+    html.Div(id="limit-msg", className="hint", style={"color": "#9a3412", "marginBottom": "8px"}),
+    dbc.Tabs([dbc.Tab(results_view, label="Results", tab_id="results"),
+              dbc.Tab(value_map_view, label="Value map", tab_id="map")],
+             id="tabs", active_tab="results", className="explore-tabs"),
+], className="tab-body")
 
-# ---------- 03 COMPARE ----------
-compare_section = html.Div([
-    section_head("03", "Compare your shortlist"),
-    # shown when the shortlist is empty
-    html.Div("Add universities from the table or the value map above to compare ranking, "
-             "cost and English requirement side by side.", id="compare-empty", className="empty-box"),
-    # shown when the shortlist has universities
+# ---------- TAB 3: COMPARE UNIS ----------
+compare_tab = html.Div([
+    # shown when no uni has been added yet
+    html.Div("Add up to 4 universities in Tab 2 (Explore options) to compare ranking, cost and "
+             "English requirement side by side.", id="compare-empty", className="empty-box"),
+    # shown when at least one uni has been added
     html.Div([
         dbc.Row([
             chart_box("QS world ranking", "Further left is better · colour = chance (dark = high, orange = low)",
                       "rank-graph",
-                      # CONTROL: compare the shortlist with the best other options
-                      switch("rank-mode", "Show", [{"label": "My shortlist", "value": "mine"},
+                      # CONTROL: compare the added unis with the best other options
+                      switch("rank-mode", "Show", [{"label": "My added unis", "value": "mine"},
                                                    {"label": "+ top 10 that fit", "value": "more"}], "mine")),
-            chart_box("Cost breakdown", "Rent, food and transport in each city · orange mark = NTHU scholarship",
+            chart_box("How much would I need to pay?",
+                      "Compare living costs in each city with your NTHU scholarship (orange mark) · total at the end of each bar",
                       "cost-graph",
                       # CONTROL: one month or a whole semester
                       switch("cost-period", "Period", [{"label": "Per month", "value": 1},
                                                        {"label": "Per semester", "value": 5}], 1)),
             chart_box("English requirement vs. your level",
-                      "Dot = required CEFR level · change your level in the profile above",
-                      "english-graph"),   # its control is "My English (CEFR)" in the profile
+                      "Dot = required CEFR level · right column = other language programs · "
+                      "change your levels in Tab 1",
+                      "english-graph"),   # its controls are "My English (CEFR)" and "Other language" in Tab 1
         ]),
-        html.H4("Shortlist summary", style={"fontSize": "15px", "fontWeight": 600, "margin": "8px 0 12px"}),
+        html.H4("Summary of added unis", style={"fontSize": "15px", "fontWeight": 600, "margin": "8px 0 12px"}),
         html.Div(id="summary-cards"),
     ], id="compare-content", style={"display": "none"}),
-], className="section")
+], className="tab-body")
 
 footer = html.Footer(
     "Source: exchange_finder.db, built from full_list.xlsx (202 partner universities) and the team's student and "
@@ -372,11 +371,19 @@ footer = html.Footer(
 
 app.layout = html.Div([
     # Stores = invisible memory on the page
-    dcc.Store(id="shortlist", data=[]),   # list of uni_id the student added
+    dcc.Store(id="shortlist", data=[]),   # list of uni_id the student added to compare
     dcc.Store(id="picked", data=None),    # uni_id clicked on the value map
     dcc.Store(id="page", data=1),         # current page of the Results table
     header,
-    html.Div([hero, profile_section, kpi_row, explore_section, compare_section, footer], className="page"),
+    html.Div([
+        # The three main tabs. All three stay loaded; only the active one is visible.
+        dbc.Tabs([
+            dbc.Tab(profile_tab, label="1  Set your profile", tab_id="profile"),
+            dbc.Tab(explore_tab, label="2  Explore options", tab_id="explore"),
+            dbc.Tab(compare_tab, label="3  Compare unis", tab_id="compare"),
+        ], id="main-tabs", active_tab="profile", className="main-tabs"),
+        footer,
+    ], className="page"),
 ])
 
 
@@ -425,14 +432,13 @@ def change_page(*args):
     Output("kpi-fit", "children"), Output("kpi-fit-sub", "children"),
     Output("kpi-rank", "children"), Output("kpi-rank-sub", "children"),
     Output("kpi-cost", "children"), Output("kpi-cost-sub", "children"),
-    Output("kpi-high", "children"), Output("kpi-high-sub", "children"),
     Output("results-table", "children"), Output("page-text", "children"),
     Output("prev-btn", "disabled"), Output("next-btn", "disabled"),
     Output("value-map", "figure"), Output("best-list", "children"),
     Input("search", "value"), Input("sort", "value"), Input("page", "data"),
-    Input("shortlist", "data"), Input("picked", "data"), Input("map-colour", "value"), *PROFILE_INPUTS,
+    Input("shortlist", "data"), Input("picked", "data"), *PROFILE_INPUTS,
 )
-def update_explore(search, sort_by, page, shortlist, picked, map_colour, *profile_values):
+def update_explore(search, sort_by, page, shortlist, picked, *profile_values):
     profile = read_profile(profile_values)
 
     # Step 1: apply the matching rules to all 202 universities
@@ -445,10 +451,9 @@ def update_explore(search, sort_by, page, shortlist, picked, map_colour, *profil
         cheap = fits.sort_values(["monthly_cost", "uni_name"]).iloc[0]
         kpis = [len(fits), "of 202 partners",
                 best["rank_text"], best["uni_name"],
-                data.money(cheap["monthly_cost"]), f"{cheap['uni_name']}, {cheap['city_name']}",
-                int((fits["chance"] == "High").sum()), "of the universities that fit"]
+                data.money(cheap["monthly_cost"]), f"{cheap['uni_name']}, {cheap['city_name']}"]
     else:
-        kpis = [0, "of 202 partners", "–", "No match", "–", "No match", 0, "of the universities that fit"]
+        kpis = [0, "of 202 partners", "–", "No match", "–", "No match"]
 
     # Step 3: Results table (search + sort + one page)
     listed = data.search_and_sort(fits, search, sort_by)
@@ -466,7 +471,7 @@ def update_explore(search, sort_by, page, shortlist, picked, map_colour, *profil
         page_text = "0 results"
 
     # Step 4: Value map + "best ranked" list next to it
-    figure = charts.value_map_chart(unis, profile["budget"], shortlist, picked, map_colour)
+    figure = charts.value_map_chart(unis, profile["budget"], shortlist, picked)
     best_five = fits.sort_values(["qs_rank", "uni_name"]).head(5)
     best_list = [html.Div([html.Span(u["uni_name"], style={"fontSize": "13px", "overflow": "hidden",
                                                            "textOverflow": "ellipsis", "whiteSpace": "nowrap"}),
@@ -515,17 +520,17 @@ def show_detail(picked, shortlist, *profile_values):
     ]
     added = picked in shortlist
     full = len(shortlist) >= data.MAX_SHORTLIST
-    button_text = "Remove from shortlist" if added else "Add to shortlist"
+    button_text = "Remove from compare" if added else "Add to compare"
     return detail, button_text, (full and not added), {"width": "100%"}
 
 
-# ---- 7. SHORTLIST: add / remove / clear ---------------------------------------
+# ---- 7. ADDED UNIS (the shortlist): add / remove / clear ----------------------
 @app.callback(
     Output("shortlist", "data"), Output("limit-msg", "children"),
     Input({"type": "add-btn", "index": ALL}, "n_clicks"),      # "+ Add" buttons in the table
     Input({"type": "remove-btn", "index": ALL}, "n_clicks"),   # "×" on the summary cards
     Input("map-add", "n_clicks"),                               # button under the value map detail
-    Input("clear-btn", "n_clicks"),                             # "Clear shortlist"
+    Input("clear-btn", "n_clicks"),                             # "Clear uni added"
     State("shortlist", "data"), State("picked", "data"),
     prevent_initial_call=True,
 )
@@ -548,7 +553,7 @@ def update_shortlist(_add, _remove, _map, _clear, shortlist, picked):
     return shortlist + [uni_id], ""                           # add it
 
 
-# ---- 8. COMPARE section: show/hide it, summary cards, shortlist counter -------
+# ---- 8. COMPARE tab: show/hide it, summary cards, "Unis added" counter --------
 def shortlisted(shortlist):
     """The shortlisted universities as a DataFrame, in the order they were added."""
     return data.UNIS.set_index("uni_id").loc[shortlist].reset_index()
@@ -573,7 +578,7 @@ def update_compare(shortlist):
 )
 def update_ranking_chart(shortlist, mode, *profile_values):
     if not shortlist:
-        return charts.empty_chart("No universities shortlisted yet")
+        return charts.empty_chart("No universities added yet")
     others = None
     if mode == "more":
         # the 10 best-ranked universities that fit the profile but are NOT shortlisted
@@ -587,16 +592,23 @@ def update_ranking_chart(shortlist, mode, *profile_values):
 @app.callback(Output("cost-graph", "figure"), Input("shortlist", "data"), Input("cost-period", "value"))
 def update_cost_chart(shortlist, months):
     if not shortlist:
-        return charts.empty_chart("No universities shortlisted yet")
+        return charts.empty_chart("No universities added yet")
     return charts.cost_chart(shortlisted(shortlist), int(months))
 
 
-# ---- 11. English chart  (control: "My English (CEFR)" in the profile) ---------
-@app.callback(Output("english-graph", "figure"), Input("shortlist", "data"), Input("english", "value"))
-def update_english_chart(shortlist, my_english):
+# ---- 11. English chart  (controls: "My English (CEFR)" and "Other language" in Tab 1)
+@app.callback(Output("english-graph", "figure"),
+              Input("shortlist", "data"), Input("english", "value"), Input("lang", "value"))
+def update_english_chart(shortlist, my_english, my_language):
     if not shortlist:
-        return charts.empty_chart("No universities shortlisted yet")
-    return charts.english_chart(shortlisted(shortlist), my_english or "B2")
+        return charts.empty_chart("No universities added yet")
+    return charts.english_chart(shortlisted(shortlist), my_english or data.NO_ENGLISH_FILTER, my_language)
+
+
+# ---- 12. "Set profile" button -> open Tab 2 (Explore options) ------------------
+@app.callback(Output("main-tabs", "active_tab"), Input("set-btn", "n_clicks"), prevent_initial_call=True)
+def go_to_explore(_clicks):
+    return "explore"
 
 
 # =============================================================================
