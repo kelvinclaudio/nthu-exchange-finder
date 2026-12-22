@@ -1,14 +1,3 @@
-"""Build exchange_finder.db from full_list.xlsx + team data.
-
-HOW TO RUN (from the project folder):   python database/build_database.py
-You only need this if you change the source data. The finished database is already included.
-
-Sources
-- full_list.xlsx (team): universities, country food/transport/rent, scholarship, fields, languages.
-- Student and Record from the earlier clean database (Joyce's CSVs, already cleaned).
-- Generated (seeded, demo only): city size multipliers, terms offered, application history.
-Every change to the source values is written to data_changes.csv.
-"""
 import csv, json, random, sqlite3, sys
 from pathlib import Path
 import pandas as pd
@@ -16,11 +5,11 @@ from cities import CITY, TIER
 from nthu import COLLEGES
 
 HERE = Path(__file__).parent
-XLSX = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "source" / "full_list.xlsx"        # team spreadsheet
-OLD_DB = Path(sys.argv[2]) if len(sys.argv) > 2 else HERE / "source" / "team_records.db"     # Joyce's students + records
+XLSX = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "source" / "full_list.xlsx"
+OLD_DB = Path(sys.argv[2]) if len(sys.argv) > 2 else HERE / "source" / "team_records.db"
 OUT = HERE / "exchange_finder.db"
 TERMS = ["Fall 2023", "Spring 2024", "Fall 2024", "Spring 2025", "Fall 2025", "Spring 2026"]
-DEMAND = {"A": 2.4, "B": 1.6, "C": 1.0, "D": 0.5}     # applicants per spot, by popularity grade
+DEMAND = {"A": 2.4, "B": 1.6, "C": 1.0, "D": 0.5}
 rng = random.Random(2026)
 changes = []
 
@@ -106,14 +95,12 @@ if OUT.exists():
 con = sqlite3.connect(OUT)
 con.executescript(SCHEMA)
 
-# ---- Country (base costs from the sheet; identical for every row of a country)
 countries = sorted(df["country"].unique())
 cid = {c: i + 1 for i, c in enumerate(countries)}
 for c in countries:
     r = df[df.country == c].iloc[0]
     con.execute("INSERT INTO Country VALUES (?,?,?,?,?,?)", (cid[c], c, int(r.Food), int(r.Transport), int(r.Rent), int(r.scholarship_amount)))
 
-# ---- City (estimated by size tier from the country base)
 city_ids = {}
 for uid, (name, tier) in CITY.items():
     country = df.loc[df.uni_id == uid, "country"].iloc[0]
@@ -126,12 +113,10 @@ for uid, (name, tier) in CITY.items():
     con.execute("INSERT INTO City VALUES (?,?,?,?,?,?,?)", (city_ids[key], name, cid[country], t["name"],
                 r500(r.Food * t["food"]), r500(r.Transport * t["transport"]), r500(r.Rent * t["rent"])))
 
-# ---- Field
 F = sorted({f.strip() for s in df.department for f in s.split(";")})
 fid = {f: i + 1 for i, f in enumerate(F)}
 con.executemany("INSERT INTO Field VALUES (?,?)", [(fid[f], f) for f in F])
 
-# ---- University (+ fields)
 for _, r in df.iterrows():
     uid = int(r.uni_id)
     rank_txt = str(r["QS Ranking"]).strip()
@@ -160,7 +145,6 @@ for _, r in df.iterrows():
     for f in {x.strip() for x in r.department.split(";")}:
         con.execute("INSERT INTO University_Field VALUES (?,?)", (uid, fid[f]))
 
-# ---- NTHU colleges, departments, department -> field
 dept_id = 0
 for ci_, (cname, depts) in enumerate(COLLEGES, start=1):
     con.execute("INSERT INTO NTHU_College VALUES (?,?)", (ci_, cname))
@@ -171,19 +155,16 @@ for ci_, (cname, depts) in enumerate(COLLEGES, start=1):
             con.execute("INSERT INTO Department_Field VALUES (?,?)", (dept_id, fid[f]))
 college_id = {c: i for i, (c, _) in enumerate(COLLEGES, start=1)}
 
-# ---- Student and Record (team data, from the earlier clean database)
 for sid, sname, college, degree in old.execute("SELECT student_id, student_name, college, degree FROM Student"):
     con.execute("INSERT INTO Student VALUES (?,?,?,?)", (sid, sname, college_id[college], degree))
 con.executemany("INSERT INTO Record VALUES (?,?,?,?,?,?)",
                 old.execute("SELECT exchange_id, uni_id, student_id, start_date, end_date, term FROM Record").fetchall())
 
-# ---- Application history (generated, demo only)
 students = {d: [s for (s,) in con.execute("SELECT student_id FROM Student WHERE degree=?", (d,))]
             for d in ("Undergraduate", "Master", "Doctoral")}
 deg_col = {"Undergraduate": "degree_undergrad", "Master": "degree_master", "Doctoral": "degree_doc"}
 
 def poisson(lam):
-    # Knuth's method; fine for small lambda
     import math
     L, k, p = math.exp(-lam), 0, 1.0
     while True:

@@ -1,25 +1,18 @@
-/* =====================================================================
-   style.css  -  the look of the dashboard (purple + white theme)
-   Dash loads every file in the "assets" folder automatically.
-   Change the colours in :root and the whole page follows.
-   ===================================================================== */
-
 :root {
-  --accent: #6d28d9;        /* main purple */
+  --accent: #6d28d9;
   --accent-dark: #4c1d95;
   --accent-light: #ede9fe;
   --accent-pale: #f7f5fd;
-  --ink: #16141f;           /* main text */
-  --ink-2: #3f3b4d;         /* secondary text */
-  --muted: #6b6779;         /* labels, hints */
-  --line: #ebe9f0;          /* borders */
+  --ink: #16141f;
+  --ink-2: #3f3b4d;
+  --muted: #6b6779;
+  --line: #ebe9f0;
   --line-2: #f3f2f6;
 }
 
 body { background: #fff; color: var(--ink); font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
 .page { max-width: 1280px; margin: 0 auto; padding: 0 32px 56px; }
 
-/* ---------- header ---------- */
 .top-bar { border-bottom: 1px solid var(--line); }
 .top-bar .inner { max-width: 1280px; margin: 0 auto; padding: 22px 32px; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; }
 .title-block { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; max-width: 900px; }
@@ -30,7 +23,6 @@ body { background: #fff; color: var(--ink); font-family: Inter, system-ui, -appl
 .hero h2 { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -.025em; }
 .hero p { margin: 8px 0 0; font-size: 16px; color: var(--muted); max-width: 620px; }
 
-/* ---------- section titles ---------- */
 .section { margin-top: 40px; }
 .section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
 .section-num { font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-light); border-radius: 6px; padding: 3px 7px; }
@@ -38,12 +30,10 @@ body { background: #fff; color: var(--ink); font-family: Inter, system-ui, -appl
 .hint { font-size: 13px; color: var(--muted); }
 .group-title { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
 
-/* ---------- cards ---------- */
 .box { border: 1px solid var(--line); border-radius: 16px; padding: 24px; background: #fff; box-shadow: 0 1px 2px rgba(22,20,31,.04), 0 4px 16px -8px rgba(22,20,31,.06); }
 .box h4 { margin: 0; font-size: 15px; font-weight: 600; }
 .box .sub { margin: 4px 0 10px; font-size: 13px; color: var(--muted); }
 
-/* ---------- form controls ---------- */
 .lbl { display: block; font-size: 12px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
 .text-input { width: 100%; height: 44px; padding: 0 12px; border: 1px solid #dcd9e3; border-radius: 10px; font-size: 14px; }
 .text-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(109,40,217,.16); }
@@ -51,8 +41,6 @@ body { background: #fff; color: var(--ink); font-family: Inter, system-ui, -appl
 .form-check-input:focus { box-shadow: 0 0 0 3px rgba(109,40,217,.16); border-color: var(--accent); }
 .note { margin-top: 14px; padding: 10px 12px; background: var(--accent-pale); border-radius: 10px; font-size: 13px; color: var(--ink-2); }
 
-/* ---------- buttons ---------- */
-/* light-purple button, same look as the "01" number badge (Set profile, Reset profile, Clear uni added) */
 .btn-purple { height: 44px; padding: 0 20px; border-radius: 10px; font-size: 14px; font-weight: 600; border: 1px solid #ddd6fe; background: var(--accent-light); color: var(--accent); }
 .btn-purple:hover:not(:disabled) { background: #ddd6fe; color: var(--accent-dark); }
 .btn-purple:disabled { opacity: .5; }
@@ -67,27 +55,23 @@ body { background: #fff; color: var(--ink); font-family: Inter, system-ui, -appl
 .add-btn:disabled { color: #a8a4b3; }
 .x-btn { width: 44px; height: 44px; margin: -10px -10px 0 0; border: 0; background: none; color: var(--muted); font-size: 20px; }
 
-/* ---------- KPI cards ---------- */
 .kpi { border: 1px solid var(--line); border-radius: 16px; padding: 20px; height: 100%; }
 .kpi .t { font-size: 13px; color: var(--muted); }
 .kpi .v { font-size: 30px; font-weight: 700; margin-top: 8px; letter-spacing: -.02em; }
 .kpi .s { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ---------- main tabs: 1 Set your profile / 2 Explore options / 3 Compare unis ---------- */
 .main-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; background: #f4f3f7; border-radius: 14px; border: 0; margin: 28px 0 24px; }
 .main-tabs .nav-link { border: 0; border-radius: 10px; color: var(--muted); font-size: 16px; font-weight: 500; padding: 12px 22px; }
 .main-tabs .nav-link:hover { color: var(--ink); }
 .main-tabs .nav-link.active { background: #fff; color: var(--accent-dark); font-weight: 700; box-shadow: 0 1px 2px rgba(22,20,31,.08); }
 .tab-body { padding-top: 4px; }
 
-/* ---------- tabs inside Explore (pill style, purple instead of Bootstrap blue) ---------- */
 .explore-tabs { display: inline-flex; gap: 4px; padding: 4px; background: #f4f3f7; border-radius: 12px; border: 0; margin-bottom: 20px; }
 .explore-tabs .nav-link { border: 0; border-radius: 9px; color: var(--muted); font-weight: 500; padding: 9px 18px; }
 .explore-tabs .nav-link:hover { color: var(--ink); }
 .explore-tabs .nav-link.active { background: #fff; color: var(--accent-dark); font-weight: 600; box-shadow: 0 1px 2px rgba(22,20,31,.08); }
 .badge-count { display: inline-block; min-width: 22px; padding: 2px 7px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; text-align: center; margin: 0 4px; }
 
-/* ---------- results table ---------- */
 .table-box { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
 .table-scroll { overflow-x: auto; }
 .results { width: 100%; border-collapse: collapse; }
@@ -98,13 +82,12 @@ body { background: #fff; color: var(--ink); font-family: Inter, system-ui, -appl
 .results .name { font-weight: 600; color: var(--ink); }
 .covered { color: #047857; font-weight: 600; }
 .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
-.pill[title] { cursor: help; }   /* hovering a chance label shows its details */
+.pill[title] { cursor: help; }
 .pill-high { background: var(--accent-light); color: var(--accent-dark); }
 .pill-medium { background: var(--line-2); color: var(--ink-2); }
 .pill-low { background: #ffedd5; color: #9a3412; }
 .pager { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; padding: 12px 16px; border-top: 1px solid var(--line); }
 
-/* ---------- value map detail + shortlist cards ---------- */
 .why-ok { padding: 12px; border-radius: 8px; background: var(--accent-pale); color: var(--accent-dark); font-size: 13px; }
 .why-no { padding: 12px; border-radius: 8px; background: #fff7ed; color: #9a3412; font-size: 13px; }
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; font-size: 13px; }

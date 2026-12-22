@@ -1,5 +1,3 @@
-# uni_id: (city, tier)  tier M = major/capital city, D = mid-size city, S = small university town
-# Filled from general knowledge; the team should spot-check.
 CITY = {
 1:("Tel Aviv","M"),2:("Haifa","D"),3:("Jerusalem","M"),4:("Vladivostok","D"),5:("Saint Petersburg","M"),6:("Novosibirsk","D"),7:("Yekaterinburg","D"),
 8:("Kingston","S"),9:("Saskatoon","S"),10:("Toronto","M"),11:("Waterloo","S"),12:("Montréal","M"),13:("Budapest","M"),14:("Pécs","S"),15:("Cape Town","M"),
@@ -26,7 +24,6 @@ CITY = {
 191:("Seoul","M"),192:("Seoul","M"),193:("Seoul","M"),194:("Daejeon","D"),195:("Seoul","M"),196:("Seoul","M"),197:("Daegu","D"),198:("Pohang","S"),199:("Busan","D"),
 200:("Seoul","M"),201:("Seoul","M"),202:("Seoul","M"),203:("Seoul","M"),204:("Seoul","M"),205:("Bangi","S"),206:("Seri Iskandar","S"),207:("Kampar","S"),208:("Kuala Lumpur","M"),209:("Johor Bahru","D"),
 }
-# Multipliers applied to the country base (food, transport, rent). Estimates, not measured prices.
 TIER = {"M": {"name":"Major city","food":1.08,"transport":1.10,"rent":1.20},
         "D": {"name":"Mid-size city","food":1.00,"transport":1.00,"rent":1.00},
         "S": {"name":"Small university town","food":0.93,"transport":0.85,"rent":0.80}}

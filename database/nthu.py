@@ -1,4 +1,3 @@
-# NTHU colleges (names as in Joyce's Student.csv) -> departments -> fields they can study abroad.
 COLLEGES = [
  ("College of Electrical Engineering and Computer Science", [("Electrical Engineering",["Engineering"]),("Computer Science",["Computer Science & IT"]),("Communications Engineering",["Engineering","Computer Science & IT"]),("Electronics Engineering",["Engineering"]),("Photonics Technologies",["Engineering","Natural Sciences"])]),
  ("College of Engineering", [("Chemical Engineering",["Engineering","Natural Sciences"]),("Materials Science and Engineering",["Engineering","Natural Sciences"]),("Power Mechanical Engineering",["Engineering"]),("Industrial Engineering and Engineering Management",["Engineering","Business & Management"])]),

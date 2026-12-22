@@ -1,4 +1,3 @@
-# Render deployment settings (render.com reads this file automatically)
 services:
   - type: web
     name: nthu-exchange-finder
